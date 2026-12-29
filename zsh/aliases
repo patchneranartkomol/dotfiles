@@ -4,3 +4,20 @@ alias d='dirs -v'
 for index ({1..9}) alias "$index"="cd +${index}"; unset index
 
 [ -x "$HOME/go/bin/dlv" ] && alias dlv="$HOME/go/bin/dlv"
+
+# Run one command with a token from the macOS Keychain, so it's never exported to
+# the whole shell. Save it once (you'll be asked to paste it), then use it:
+#   security add-generic-password -U -a "$USER" -s NPM_TOKEN -w
+#   with-token NPM_TOKEN npm publish
+if [[ "$OSTYPE" == darwin* ]]; then
+    with-token() {
+        if (( $# < 2 )); then
+            echo "usage: with-token NAME command [args...]" >&2
+            return 2
+        fi
+        local name=$1 value
+        shift
+        value=$(security find-generic-password -w -s "$name") || return
+        ( export "$name=$value"; "$@" )
+    }
+fi

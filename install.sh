@@ -42,6 +42,7 @@ link tmux/.tmux.conf "$HOME/.tmux.conf"
 link user/.inputrc "$HOME/.inputrc"
 link user/.editrc "$HOME/.editrc"
 
+copy_if_missing git/ignore "$CONFIG/git/ignore"
 copy_if_missing claude/settings.json "$HOME/.claude/settings.json"
 
 if [ -e "$CONFIG/nvim" ]; then

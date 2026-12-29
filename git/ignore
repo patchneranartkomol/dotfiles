@@ -1,0 +1,4 @@
+# Keep secrets out of every repo. Override on purpose with `git add -f`.
+.env
+.env.*
+!.env.example

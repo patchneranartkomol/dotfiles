@@ -84,7 +84,7 @@ if [[ "$OSTYPE" == linux* && "$(tty)" == "/dev/tty1" ]]; then
     pgrep i3 || exec startx "$XDG_CONFIG_HOME/X11/.xinitrc"
 fi
 
-# Private, machine-specific settings (tokens, work tools). Never commit these.
+# Private, machine-specific settings. Never commit these.
 [ -r "$HOME/.zshrc" ] && source "$HOME/.zshrc"
 
 for highlighter in \
