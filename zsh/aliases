@@ -1,5 +1,6 @@
+alias ls='ls --color=auto'
 alias ll='ls -lah'
 alias d='dirs -v'
 for index ({1..9}) alias "$index"="cd +${index}"; unset index
 
-alias dlv="$HOME/go/bin/dlv"
+[ -x "$HOME/go/bin/dlv" ] && alias dlv="$HOME/go/bin/dlv"

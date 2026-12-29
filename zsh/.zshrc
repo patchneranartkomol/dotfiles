@@ -1,17 +1,34 @@
-source "$XDG_CONFIG_HOME/zsh/aliases"
+# Homebrew isn't on the default PATH on Apple Silicon
+[ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
+
+typeset -U path
+path=("$HOME/bin" $path "$HOME/.local/bin")
+export PATH
+
+# Set here, not in .zshenv, because /etc/zshrc on macOS overrides these
+HISTFILE="$ZDOTDIR/.zhistory"
+HISTSIZE=10000
+SAVEHIST=10000
+
+PROMPT='%n@%m %1~ %# '
+
+if (( $+commands[nvim] )); then
+    export EDITOR=nvim
+else
+    export EDITOR=vim
+fi
+export VISUAL="$EDITOR"
+
+source "$ZDOTDIR/aliases"
+
+[ -r "$XDG_CONFIG_HOME/cache/lscolors.sh" ] && source "$XDG_CONFIG_HOME/cache/lscolors.sh"
 
 fpath=($ZDOTDIR/external $fpath)
 
 autoload -Uz compinit; compinit
 # autocomplete hidden files
 _comp_options+=(globdots)
-source ~/dotfiles/zsh/external/completion.zsh
-source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-
-setopt prompt_subst
-source ~/dotfiles/zsh/external/agnoster.zsh
-# See solarized LS_COLORS https://github.com/trapd00r/LS_COLORS
-source "/home/patch/.config/cache/lscolors.sh"
+source "$ZDOTDIR/external/completion.zsh"
 
 autoload -Uz cursor_mode && cursor_mode
 
@@ -36,9 +53,19 @@ autoload -Uz edit-command-line
 zle -N edit-command-line
 bindkey -M vicmd v edit-command-line
 
-if [ $(command -v "fzf") ]; then
-    source /usr/share/fzf/completion.zsh
-    source /usr/share/fzf/key-bindings.zsh
+if (( $+commands[fzf] )); then
+    if (( $+commands[rg] )); then
+        export FZF_DEFAULT_COMMAND="rg --files --hidden --glob '!.git'"
+        export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+    fi
+    # `fzf --zsh` needs 0.48 or later; older Linux packages ship files instead
+    if fzf_init="$(fzf --zsh 2>/dev/null)"; then
+        eval "$fzf_init"
+    elif [ -r /usr/share/fzf/key-bindings.zsh ]; then
+        source /usr/share/fzf/completion.zsh
+        source /usr/share/fzf/key-bindings.zsh
+    fi
+    unset fzf_init
 fi
 
 # Zsh does not read .inputrc for beep/bell settings
@@ -47,21 +74,23 @@ unsetopt BEEP
 # Turn off autocomplete beeps
 unsetopt LIST_BEEP
 
-# startx immediately after login
-if [ "$(tty)" = "/dev/tty1" ];
-then
-    pgrep i3 || exec startx "$XDG_CONFIG_HOME/X11/.xinitrc"
-fi
-
-# aliases
-alias ls='ls --color=auto'
-
-# Add local bins
-path+=('/home/patch/.local/bin')
-export PATH
-
 # bat utility theme
 export BAT_THEME="Solarized (dark)"
 
-# Load rbenv
-eval "$(rbenv init - zsh)"
+(( $+commands[rbenv] )) && eval "$(rbenv init - zsh)"
+
+# startx immediately after login
+if [[ "$OSTYPE" == linux* && "$(tty)" == "/dev/tty1" ]]; then
+    pgrep i3 || exec startx "$XDG_CONFIG_HOME/X11/.xinitrc"
+fi
+
+# Private, machine-specific settings (tokens, work tools). Never commit these.
+[ -r "$HOME/.zshrc" ] && source "$HOME/.zshrc"
+
+for highlighter in \
+    "${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" \
+    /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+    /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
+    [ -r "$highlighter" ] && source "$highlighter" && break
+done
+unset highlighter

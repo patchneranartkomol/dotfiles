@@ -1,21 +1,63 @@
 #!/bin/bash
+# Sets up these configs on macOS or Linux. Safe to re-run: existing files are
+# moved to <name>.bak-<timestamp> before being replaced by links.
+set -euo pipefail
 
-rm -rf "$XDG_CONFIG_HOME/X11"
-ln -sf "$DOTFILES/X11" "$XDG_CONFIG_HOME"
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+STAMP="$(date +%Y%m%d%H%M%S)"
 
-rm -rf "$XDG_CONFIG_HOME/i3"
-ln -s "$DOTFILES/i3" "$XDG_CONFIG_HOME"
+link() {
+  local src="$DOTFILES/$1" dst="$2"
+  [ "$(readlink "$dst" || true)" = "$src" ] && return
+  mkdir -p "$(dirname "$dst")"
+  if [ -L "$dst" ]; then
+    rm "$dst"
+  elif [ -e "$dst" ]; then
+    mv "$dst" "$dst.bak-$STAMP"
+    echo "backed up $dst to $dst.bak-$STAMP"
+  fi
+  ln -s "$src" "$dst"
+  echo "linked $dst"
+}
 
-ln -sf "$DOTFILES/redshift/redshift.conf" "$XDG_CONFIG_HOME/redshift.conf"
+# For app configs that don't need to stay linked to this repo.
+copy_if_missing() {
+  local src="$DOTFILES/$1" dst="$2"
+  if [ -e "$dst" ]; then
+    echo "kept existing $dst"
+    return
+  fi
+  mkdir -p "$(dirname "$dst")"
+  cp "$src" "$dst"
+  echo "copied $dst"
+}
 
-mkdir -p "$XDG_CONFIG_HOME/zsh"
-ln -sf "$DOTFILES/zsh/.zshenv" "$HOME"
-ln -sf "$DOTFILES/zsh/.zshrc" "$XDG_CONFIG_HOME/zsh"
-ln -sf "$DOTFILES/zsh/aliases" "$XDG_CONFIG_HOME/zsh/aliases"
-rm -rf "$XDG_CONFIG_HOME/zsh/external"
-ln -sf "$DOTFILES/zsh/external" "$XDG_CONFIG_HOME/zsh"
+link zsh/.zshenv "$HOME/.zshenv"
+link zsh/.zprofile "$CONFIG/zsh/.zprofile"
+link zsh/.zshrc "$CONFIG/zsh/.zshrc"
+link zsh/aliases "$CONFIG/zsh/aliases"
+link zsh/external "$CONFIG/zsh/external"
+link tmux/.tmux.conf "$HOME/.tmux.conf"
+link user/.inputrc "$HOME/.inputrc"
+link user/.editrc "$HOME/.editrc"
 
-ln -sf "$DOTFILES/tmux/.tmux.conf" "$HOME/.tmux.conf"
+copy_if_missing claude/settings.json "$HOME/.claude/settings.json"
 
-# Link specific RC files - kept in /user
-ln -sf "$DOTFILES/user/.inputrc" "$HOME/.inputrc"
+if [ -e "$CONFIG/nvim" ]; then
+  echo "kept existing $CONFIG/nvim"
+else
+  git clone -b patch https://github.com/patchneranartkomol/kickstart.nvim.git "$CONFIG/nvim"
+fi
+
+case "$(uname -s)" in
+  Darwin)
+    copy_if_missing rex/init.lua "$CONFIG/rex/init.lua"
+    copy_if_missing ghostty/config "$CONFIG/ghostty/config"
+    ;;
+  Linux)
+    link X11 "$CONFIG/X11"
+    link i3 "$CONFIG/i3"
+    link redshift/redshift.conf "$CONFIG/redshift.conf"
+    ;;
+esac

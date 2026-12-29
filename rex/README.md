@@ -1,13 +1,7 @@
 # Rex
 
-`init.lua` holds the keybindings and belongs at `~/.config/rex/init.lua`:
-
-```sh
-mkdir -p ~/.config/rex
-ln -s ~/dotfiles/rex/init.lua ~/.config/rex/init.lua
-rex config check
-rex config reload
-```
+`init.lua` holds the keybindings. `install.sh` copies it to
+`~/.config/rex/init.lua`. Check it with `rex config check`.
 
 ## Appearance
 
