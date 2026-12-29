@@ -12,7 +12,7 @@ I come back to them.
 | `rex`, `ghostty` | Current, macOS |
 | `zsh`, `tmux`, `user` (inputrc, editrc) | Current, shared by macOS and Linux |
 | `claude` | Claude Code editor mode only |
-| `git` | Global ignore file for `.env` files |
+| `git` | A few aliases and a global ignore file |
 | `i3`, `X11`, `redshift` | Linux desktop, unmaintained |
 
 My Neovim config lives in
